@@ -39,6 +39,16 @@ final class RunnerTests: XCTestCase {
     app.webViews.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 1)).withOffset(CGVector(dx: right, dy: -up))
   }
 
+  /// Opens one of the pages. Right after a slow start, the simulated iPhone can lose a tap.
+  func open(_ button: String) {
+    for n in 1...3 {
+      app.buttons[button].tap()
+      if app.buttons["Back to Cuedot"].waitForExistence(timeout: 10) { return }
+      print("KEPT tap \(n) on \(button) did nothing")
+    }
+    XCTFail("\(button) does not open")
+  }
+
   /// Taps on something in the page, if it is there. The first page takes long on GitHub's Mac.
   func tapInPage(_ label: String) {
     let one = app.webViews.firstMatch.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label)).firstMatch
@@ -60,7 +70,7 @@ final class RunnerTests: XCTestCase {
   /// A page that works like Instagram's Reels. The real ones need a login.
   func testPretendReels() {
     picture("pretend 0 start")
-    app.buttons["Open pretend Reels"].tap()
+    open("Open pretend Reels")
     XCTAssertNotNil(count("Reels", patience: 60))
     sleep(4)
     XCTAssertEqual(count("Reels"), 1, "the first one counts")
@@ -100,7 +110,7 @@ final class RunnerTests: XCTestCase {
 
   /// A tap that leads to another site, like the last step of a login. Cuedot has to open that page itself.
   func testAnotherSite() {
-    app.buttons["Open pretend Reels"].tap()
+    open("Open pretend Reels")
     XCTAssertNotNil(count("Reels", patience: 60))
     place(260, 86).tap() // "Another site"
     sleep(10)
@@ -118,7 +128,7 @@ final class RunnerTests: XCTestCase {
 
   /// The real page. It needs the internet and can change, so this only looks and keeps pictures.
   func testYouTube() {
-    app.buttons["Open YouTube"].tap()
+    open("Open YouTube")
     sleep(12)
     picture("youtube 0 start")
     tapInPage("Shorts")
@@ -137,8 +147,10 @@ final class RunnerTests: XCTestCase {
       sleep(1)
       keep("youtube 6 notes, part \(n + 1)", app.staticTexts.allElementsBoundByIndex.map(\.label).joined(separator: "\n"))
     }
+  }
 
-    // The same in Safari, to tell apart what comes from YouTube and what from Cuedot.
+  /// The same in Safari, to tell apart what comes from YouTube and what from Cuedot.
+  func testSafari() {
     guard #available(iOS 16.4, *) else { return }
     let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
     safari.open(URL(string: "https://m.youtube.com/shorts")!)
@@ -153,7 +165,7 @@ final class RunnerTests: XCTestCase {
 
   /// Instagram without a login: one real Reel, then the login page. Nothing is typed into it.
   func testInstagram() {
-    app.buttons["Open pretend Reels"].tap()
+    open("Open pretend Reels")
     XCTAssertNotNil(count("Reels", patience: 60))
     app.webViews.firstMatch.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 80, dy: 38)).tap() // "A real Reel"
     sleep(15)
@@ -161,7 +173,7 @@ final class RunnerTests: XCTestCase {
     keep("instagram 0 count", "\(count("Reels") ?? -1)")
     app.buttons["Back to Cuedot"].tap()
 
-    app.buttons["Open Instagram"].tap()
+    open("Open Instagram")
     sleep(12)
     picture("instagram 0 start")
     // The page's own button wants to go to the real app, or to the App Store to get it.
