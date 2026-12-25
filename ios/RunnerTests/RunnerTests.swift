@@ -139,6 +139,7 @@ final class RunnerTests: XCTestCase {
     }
 
     // The same in Safari, to tell apart what comes from YouTube and what from Cuedot.
+    guard #available(iOS 16.4, *) else { return }
     let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
     safari.open(URL(string: "https://m.youtube.com/shorts")!)
     sleep(15)
