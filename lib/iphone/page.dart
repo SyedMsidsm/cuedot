@@ -84,6 +84,8 @@ class _PageScreenState extends State<PageScreen> {
       controller: _web,
       // The page gets every touch at once, so it scrolls like in Safari.
       gestureRecognizers: {Factory<EagerGestureRecognizer>(EagerGestureRecognizer.new)},
+      // Without this, some pages take no touches after the first one on iOS 26. Touches on the counter stay with it.
+      uiKitGestureBlockingPolicy: .doNotBlockGesture,
     ),
   ).build(context);
 
