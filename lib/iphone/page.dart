@@ -39,29 +39,6 @@ bool belongsToApp(String? from, String to) {
   return from != null && sites.contains(host) && Uri.tryParse(from)?.host != host;
 }
 
-/// Only in test builds: how YouTube's page takes the swipes, and what it asked for.
-const _closer = r'''
-(() => {
-  const video = document.querySelector('video');
-  if (!window.cuedotTouches) {
-    performance.setResourceTimingBufferSize(3000);
-    const seen = window.cuedotTouches = {touchstart: 0, touchmove: 0, touchend: 0, touchcancel: 0};
-    for (const type in seen) addEventListener(type, () => { seen[type]++; }, {capture: true, passive: true});
-  }
-  const moved = (id) => {
-    const one = document.getElementById(id);
-    return one ? Math.round(new DOMMatrix(getComputedStyle(one).transform).m42) : '-';
-  };
-  const asked = performance.getEntriesByType('resource').filter((one) => /youtubei|videoplayback/.test(one.name) && !/log_event/.test(one.name)).slice(-3)
-    .map((one) => new URL(one.name).pathname.split('/').pop() + ' ' + (one.responseStatus ?? '?') + ' ' + Math.round(one.duration));
-  return [
-    location.pathname.slice(-4), Object.values(window.cuedotTouches).join(' '), moved('carousel-items'), moved('carousel-player-slot'),
-    video ? [video.readyState, video.networkState, video.error?.code ?? 0, Math.round(video.getBoundingClientRect().y)].join(' ') : 'no video',
-    asked.join(', '), document.body.innerText.replace(/\s+/g, ' ').slice(0, 50),
-  ].join(' | ');
-})()
-''';
-
 /// Instagram or YouTube inside Cuedot, with the counter above the page.
 class PageScreen extends StatefulWidget {
   const PageScreen(this.title, this.address, this.trial, {super.key, this.html});
@@ -91,7 +68,6 @@ class _PageScreenState extends State<PageScreen> {
 
   Timer? _looking;
   bool _asking = false;
-  int _looks = 0;
   bool _failed = false;
 
   @override
@@ -149,9 +125,6 @@ class _PageScreenState extends State<PageScreen> {
     try {
       final answer = await _web.runJavaScriptReturningResult(question);
       if (mounted) widget.trial.look(PageLook.fromJson('$answer'));
-      if (kDebugMode && widget.title == 'YouTube' && _looks++ % 8 == 0) {
-        widget.trial.notes.add('${await _web.runJavaScriptReturningResult(_closer)}');
-      }
     } on Object catch (error) {
       // While a new page comes in, there is nobody to ask.
       widget.trial.notes.add('no answer, ${error.runtimeType}');

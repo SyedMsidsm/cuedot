@@ -127,6 +127,7 @@ final class RunnerTests: XCTestCase {
   }
 
   /// The real page. It needs the internet and can change, so this only looks and keeps pictures.
+  /// YouTube gives GitHub's Mac at most the first Short. After that it says "Video unavailable", in Safari it stays black too.
   func testYouTube() {
     open("Open YouTube")
     sleep(12)
@@ -142,25 +143,6 @@ final class RunnerTests: XCTestCase {
       keep("youtube \(n) count", "\(count("Shorts") ?? -1)")
     }
     notes("youtube 6 notes")
-    for n in 1...3 {
-      app.swipeUp()
-      sleep(1)
-      keep("youtube 6 notes, part \(n + 1)", app.staticTexts.allElementsBoundByIndex.map(\.label).joined(separator: "\n"))
-    }
-  }
-
-  /// The same in Safari, to tell apart what comes from YouTube and what from Cuedot.
-  func testSafari() {
-    guard #available(iOS 16.4, *) else { return }
-    let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
-    safari.open(URL(string: "https://m.youtube.com/shorts")!)
-    sleep(15)
-    picture("youtube 7 Safari")
-    for n in 1...3 {
-      safari.swipeUp()
-      sleep(6)
-      picture("youtube 7 Safari after swipe \(n)")
-    }
   }
 
   /// Instagram without a login: one real Reel, then the login page. Nothing is typed into it.
