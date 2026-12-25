@@ -74,6 +74,11 @@ class StartScreen extends StatelessWidget {
             'Each one counts after 3 seconds.',
             style: type(16, 24, color: look.text2),
           ),
+          const SizedBox(height: 12),
+          Text(
+            'On Instagram, tap the small “Log in”. The big blue button wants the real app, so it does nothing here.',
+            style: type(16, 24, color: look.text2),
+          ),
           const SizedBox(height: 20),
           BigButton(
             'Open Instagram',

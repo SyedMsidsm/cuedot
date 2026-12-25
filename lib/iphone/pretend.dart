@@ -1,5 +1,6 @@
 /// A page that works like the Reels on Instagram's website, for tests: Instagram shows its own only after a login.
-/// One full screen for each video, and the address follows the swipes.
+/// One full screen for each video, and the address follows the swipes. "A real Reel" is one from NASA. Instagram shows
+/// it to everybody, but without a next one.
 const pretendAddress = 'https://www.instagram.com/reels/';
 
 const pretendReels = '''
@@ -15,6 +16,7 @@ const pretendReels = '''
   p { bottom: 140px; }
   a { bottom: 64px; padding: 12px 0; font-size: 17px; }
   a + a { left: 200px; }
+  a + a + a { left: 24px; top: 16px; bottom: auto; }
 </style>
 <main></main>
 <script>
@@ -22,7 +24,8 @@ const pretendReels = '''
   for (let n = 1; n <= 40; n++) {
     main.insertAdjacentHTML('beforeend', `<section style="--n: \${n}"><video playsinline muted loop></video>
       <p>Pretend Reel \${n}</p><a href="instagram://reels">Open the app</a>
-      <a href="https://m.youtube.com/">Another site</a></section>`);
+      <a href="https://m.youtube.com/">Another site</a>
+      <a href="https://www.instagram.com/reel/DNETgEtKHdk/?l=1">A real Reel</a></section>`);
   }
   const follow = () => {
     const path = '/reels/Pretend' + (Math.round(main.scrollTop / innerHeight) + 1) + '/';

@@ -134,8 +134,16 @@ final class RunnerTests: XCTestCase {
     notes("youtube 6 notes")
   }
 
-  /// Shows the login. It never types anything into it.
+  /// Instagram without a login: one real Reel, then the login page. Nothing is typed into it.
   func testInstagram() {
+    app.buttons["Open pretend Reels"].tap()
+    XCTAssertNotNil(count("Reels", patience: 60))
+    app.webViews.firstMatch.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 80, dy: 38)).tap() // "A real Reel"
+    sleep(15)
+    picture("instagram 0 a real Reel")
+    keep("instagram 0 count", "\(count("Reels") ?? -1)")
+    app.buttons["Back to Cuedot"].tap()
+
     app.buttons["Open Instagram"].tap()
     sleep(12)
     picture("instagram 0 start")
