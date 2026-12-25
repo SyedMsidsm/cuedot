@@ -1,0 +1,90 @@
+# iPhone apps can only be built on a Mac. This one belongs to GitHub.
+name: iPhone
+
+on:
+  push:
+    branches: [iphone-trial]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: iphone-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER: 3.50.0
+
+jobs:
+  file:
+    name: Build the iPhone file
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Get Flutter
+        run: |
+          git clone -q --depth 1 --branch "$FLUTTER" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter build ios --release --no-codesign -t lib/main_iphone.dart
+      # It has no signature yet. The program that installs it adds the one of the person who installs it.
+      - name: Pack it
+        run: |
+          mkdir -p out/Payload
+          cp -R build/ios/iphoneos/Runner.app out/Payload/
+          cd out
+          zip -qr cuedot-trial.ipa Payload
+          shasum -a 256 cuedot-trial.ipa
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: iphone-file
+          path: out/cuedot-trial.ipa
+          if-no-files-found: error
+
+  try:
+    name: Try it on a simulated iPhone
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Start a simulated iPhone
+        run: |
+          id=$(xcrun simctl list devices available -j | python3 -c "
+          import json, sys
+          phones = json.load(sys.stdin)['devices']
+          has = [r for r in phones if '.iOS-' in r and any(d['name'] == 'iPhone 17' for d in phones[r])]
+          newest = max(has, key=lambda r: [int(n) for n in r.split('.iOS-')[1].split('-')])
+          print(next(d['udid'] for d in phones[newest] if d['name'] == 'iPhone 17'))")
+          echo "PHONE=$id" >> "$GITHUB_ENV"
+          xcrun simctl boot "$id"
+      - name: Get Flutter
+        run: |
+          git clone -q --depth 1 --branch "$FLUTTER" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter build ios --simulator --debug --config-only -t lib/main_iphone.dart
+      - name: Build the app and its test
+        run: |
+          xcodebuild build-for-testing -quiet -workspace ios/Runner.xcworkspace -scheme Runner \
+            -destination "id=$PHONE" -derivedDataPath build/try
+      - name: Tap and swipe
+        run: |
+          mkdir -p out
+          xcrun simctl bootstatus "$PHONE" -b
+          xcrun simctl io "$PHONE" recordVideo --codec h264 --force out/try.mp4 &
+          video=$!
+          set +e
+          xcodebuild test-without-building -workspace ios/Runner.xcworkspace -scheme Runner \
+            -destination "id=$PHONE" -derivedDataPath build/try -resultBundlePath build/try.xcresult \
+            -parallel-testing-enabled NO > out/test.log 2>&1
+          result=$?
+          kill -INT $video && wait $video
+          xcrun xcresulttool export attachments --path build/try.xcresult --output-path out/pictures
+          grep -E "error:|Test Case .*(passed|failed)|KEPT .* count" out/test.log
+          exit $result
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: try
+          path: out
