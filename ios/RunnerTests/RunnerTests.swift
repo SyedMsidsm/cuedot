@@ -29,15 +29,20 @@ final class RunnerTests: XCTestCase {
     app.descendants(matching: .any).matching(NSPredicate(format: "label MATCHES %@", "\\d+ of \\d+ \(kind)")).firstMatch
   }
 
-  func count(_ kind: String) -> Int? {
+  func count(_ kind: String, patience: TimeInterval = 5) -> Int? {
     let one = counter(kind)
-    return one.waitForExistence(timeout: 5) ? Int(one.label.prefix { $0.isNumber }) : nil
+    return one.waitForExistence(timeout: patience) ? Int(one.label.prefix { $0.isNumber }) : nil
   }
 
-  /// Taps on something in the page, if it is there.
+  /// A place on the page, measured from its lower left corner.
+  func place(_ right: CGFloat, _ up: CGFloat) -> XCUICoordinate {
+    app.webViews.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 1)).withOffset(CGVector(dx: right, dy: -up))
+  }
+
+  /// Taps on something in the page, if it is there. The first page takes long on GitHub's Mac.
   func tapInPage(_ label: String) {
     let one = app.webViews.firstMatch.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label)).firstMatch
-    if one.waitForExistence(timeout: 10) { one.tap() }
+    if one.waitForExistence(timeout: 60) { one.tap() } else { print("KEPT not in the page: \(label)") }
   }
 
   /// Goes back to the start and keeps what is in the notes.
@@ -56,7 +61,7 @@ final class RunnerTests: XCTestCase {
   func testPretendReels() {
     picture("pretend 0 start")
     app.buttons["Open pretend Reels"].tap()
-    XCTAssertNotNil(count("Reels"))
+    XCTAssertNotNil(count("Reels", patience: 60))
     sleep(4)
     XCTAssertEqual(count("Reels"), 1, "the first one counts")
     app.swipeUp()
@@ -73,7 +78,7 @@ final class RunnerTests: XCTestCase {
     XCTAssertEqual(count("Reels"), 3, "going back does not count again")
 
     let dot = counter("Reels")
-    dot.press(forDuration: 0.1, thenDragTo: app.webViews.firstMatch.links["Open the app"].firstMatch)
+    dot.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 0.1, thenDragTo: place(90, 250))
     sleep(1)
     picture("pretend 2 the counter was dragged")
     XCTAssertLessThan(dot.frame.midX, app.frame.midX, "the counter went to the other side")
@@ -81,7 +86,7 @@ final class RunnerTests: XCTestCase {
     sleep(4)
     XCTAssertEqual(count("Reels"), 4, "the page still takes swipes, and the skipped one can count now")
 
-    app.webViews.firstMatch.links["Open the app"].firstMatch.tap()
+    place(80, 86).tap() // "Open the app"
     sleep(2)
     XCTAssertEqual(app.state, .runningForeground, "no jump to the real app")
     XCUIDevice.shared.press(.home)
@@ -90,13 +95,14 @@ final class RunnerTests: XCTestCase {
     sleep(2)
     XCTAssertEqual(count("Reels"), 4, "still there after another app was in front")
     picture("pretend 3 end")
-    notes("pretend 4 notes")
+    XCTAssertTrue(notes("pretend 4 notes").contains("stopped a jump to instagram"))
   }
 
   /// A tap that leads to another site, like the last step of a login. Cuedot has to open that page itself.
   func testAnotherSite() {
     app.buttons["Open pretend Reels"].tap()
-    app.webViews.firstMatch.links["Another site"].firstMatch.tap()
+    XCTAssertNotNil(count("Reels", patience: 60))
+    place(260, 86).tap() // "Another site"
     sleep(10)
     picture("another site 0")
     // Google's login page only has to open. Nothing is typed into it.
@@ -133,12 +139,20 @@ final class RunnerTests: XCTestCase {
     app.buttons["Open Instagram"].tap()
     sleep(12)
     picture("instagram 0 start")
+    // The page's own button wants to go to the real app, or to the App Store to get it.
+    tapInPage("Open Instagram")
+    sleep(6)
+    picture("instagram 1 after its button for the real app")
+    XCTAssertEqual(app.state, .runningForeground, "no jump to the real app or the App Store")
+    tapInPage("Log in")
+    sleep(6)
+    picture("instagram 2 login")
     let field = app.webViews.firstMatch.textFields.firstMatch
     if field.waitForExistence(timeout: 5) {
       field.tap()
       sleep(2)
-      picture("instagram 1 keyboard")
+      picture("instagram 3 keyboard")
     }
-    notes("instagram 2 notes")
+    notes("instagram 4 notes")
   }
 }

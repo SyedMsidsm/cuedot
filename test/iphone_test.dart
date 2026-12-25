@@ -134,6 +134,14 @@ void main() {
     ]);
   });
 
+  test('buttons cannot lead out of Cuedot', () {
+    expect(leadsOut('instagram://mainfeed'), 'instagram');
+    expect(leadsOut('vnd.youtube://shorts'), 'vnd.youtube');
+    expect(leadsOut('https://apps.apple.com/app/instagram/id389801252'), 'the App Store');
+    expect(leadsOut('https://www.instagram.com/accounts/login/'), isNull);
+    expect(leadsOut('about:blank'), isNull);
+  });
+
   test('the way back from a login stays in Cuedot', () {
     const youTube = 'https://m.youtube.com/signin?next=%2F', instagram = 'https://www.instagram.com/accounts/onetap/';
     expect(belongsToApp('https://accounts.google.com/v3/signin/challenge/pwd', youTube), isTrue);

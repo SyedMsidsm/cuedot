@@ -76,14 +76,12 @@ jobs:
         run: |
           mkdir -p out
           xcrun simctl bootstatus "$PHONE" -b
-          xcrun simctl io "$PHONE" recordVideo --codec h264 --force out/try.mp4 &
-          video=$!
+          if [ "${{ matrix.test }}" = testYouTube ]; then xcrun simctl ui "$PHONE" appearance dark; fi
           set +e
           xcodebuild test-without-building -workspace ios/Runner.xcworkspace -scheme Runner \
             -destination "id=$PHONE" -derivedDataPath build/try -resultBundlePath build/try.xcresult \
             -parallel-testing-enabled NO -only-testing:"RunnerTests/RunnerTests/${{ matrix.test }}" > out/test.log 2>&1
           result=$?
-          kill -INT $video && wait $video
           xcrun xcresulttool export attachments --path build/try.xcresult --output-path out/pictures
           grep -E "error:|Test Case .*(passed|failed)|KEPT .* count" out/test.log
           exit $result

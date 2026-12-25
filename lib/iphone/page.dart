@@ -20,6 +20,14 @@ String browserName(String name) {
   return '${name.replaceFirst('Mobile/', '${version}Mobile/')} Safari/604.1';
 }
 
+/// Buttons like "Open Instagram" lead out of Cuedot, straight into the real app or first to the App Store.
+/// Returns where to, or null for a normal page.
+String? leadsOut(String address) {
+  final to = Uri.tryParse(address);
+  if (!const {'https', 'http', 'about', 'blob', 'data'}.contains(to?.scheme)) return to?.scheme ?? 'nowhere';
+  return const {'apps.apple.com', 'itunes.apple.com'}.contains(to?.host) ? 'the App Store' : null;
+}
+
 /// When a tap leads to another site, iOS first asks the apps on the phone. These sites belong to apps, so the last step
 /// of a login would end in the real YouTube app. iOS does not ask when Cuedot opens the page itself.
 bool belongsToApp(String? from, String to) {
@@ -86,13 +94,13 @@ class _PageScreenState extends State<PageScreen> {
 
   /// Pages try to jump into the real app, and there nothing would count.
   Future<NavigationDecision> _mayOpen(NavigationRequest request) async {
-    final to = Uri.tryParse(request.url);
-    if (!const {'https', 'http', 'about', 'blob', 'data'}.contains(to?.scheme)) {
-      widget.trial.notes.add('stopped a jump to ${to?.scheme}');
+    if (leadsOut(request.url) case final out?) {
+      widget.trial.notes.add('stopped a jump to $out');
       return NavigationDecision.prevent;
     }
     if (request.isMainFrame && belongsToApp(await _web.currentUrl(), request.url)) {
-      widget.trial.notes.add('kept ${Notes.site(to!.host)} in Cuedot');
+      final to = Uri.parse(request.url);
+      widget.trial.notes.add('kept ${Notes.site(to.host)} in Cuedot');
       Timer.run(() => _web.loadRequest(LoadRequestParams(uri: to)));
       return NavigationDecision.prevent;
     }
