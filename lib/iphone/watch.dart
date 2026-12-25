@@ -16,7 +16,11 @@ const question = '''
     const tall = Math.min(box.bottom, innerHeight) - Math.max(box.top, 0);
     if (wide > 0 && tall > 0 && wide * tall > most) { big = video; most = wide * tall; }
   }
-  const source = [...(big?.currentSrc ?? '')].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) | 0, 0);
+  // The file has an address, or on newer iPhones it can be an object. Those get a number, below zero.
+  const media = big?.srcObject, known = window.cuedot ??= {numbers: new WeakMap(), last: 0};
+  if (media && !known.numbers.has(media)) known.numbers.set(media, --known.last);
+  const source = media ? known.numbers.get(media)
+    : [...(big?.currentSrc ?? '')].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) >>> 0, 0);
   return JSON.stringify({
     host: location.hostname, path: location.pathname,
     videos: videos.length, big: !!big, plays: !!big && !big.paused, source,

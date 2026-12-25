@@ -48,7 +48,13 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Start a simulated iPhone
+      - name: Get Flutter
+        run: |
+          git clone -q --depth 1 --branch "$FLUTTER" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter build ios --simulator --debug --config-only -t lib/main_iphone.dart
+      - name: Pick a simulated iPhone
         run: |
           id=$(xcrun simctl list devices available -j | python3 -c "
           import json, sys
@@ -57,13 +63,6 @@ jobs:
           newest = max(has, key=lambda r: [int(n) for n in r.split('.iOS-')[1].split('-')])
           print(next(d['udid'] for d in phones[newest] if d['name'] == 'iPhone 17'))")
           echo "PHONE=$id" >> "$GITHUB_ENV"
-          xcrun simctl boot "$id"
-      - name: Get Flutter
-        run: |
-          git clone -q --depth 1 --branch "$FLUTTER" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
-          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
-      - run: flutter pub get --enforce-lockfile
-      - run: flutter build ios --simulator --debug --config-only -t lib/main_iphone.dart
       - name: Build the app and its test
         run: |
           xcodebuild build-for-testing -quiet -workspace ios/Runner.xcworkspace -scheme Runner \
