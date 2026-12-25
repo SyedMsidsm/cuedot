@@ -1,0 +1,34 @@
+name: cuedot
+description: "Counts the Reels and Shorts you watch and makes you take a break."
+publish_to: 'none'
+version: 0.9.0+1
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.14.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  # The app draws its own icons.
+  uses-material-design: false
+  assets:
+    - LICENSE
+    - fonts/OFL.txt
+  # The counter, the warnings and the break load these files too, from Kotlin.
+  fonts:
+    - family: Lexend
+      fonts:
+        - asset: fonts/Lexend-Regular.ttf
+          weight: 400
+        - asset: fonts/Lexend-Medium.ttf
+          weight: 500
+        - asset: fonts/Lexend-SemiBold.ttf
+          weight: 600

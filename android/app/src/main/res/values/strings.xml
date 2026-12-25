@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="watcher_summary">Counts the Reels and Shorts you watch</string>
+    <string name="watcher_description">Cuedot needs this to see when a Reel or Short is on the screen and when the next one comes. It then shows the counter, the warnings and the break.\n\nIt works in Instagram and YouTube only. It does not read any text, and it has no internet access, so nothing leaves your phone.</string>
+</resources>
