@@ -64,5 +64,5 @@ Other apps such as TikTok, syncing between phones, and Instagram or YouTube open
 ## Where it stands
 
 1. Design and logo: done.
-2. Android app: a first test version is out.
+2. Android app: the first version is out.
 3. iPhone app: planned. It will be built on GitHub's Macs.

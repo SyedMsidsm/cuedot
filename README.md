@@ -14,7 +14,7 @@ Counts the Instagram Reels and YouTube Shorts you watch, and makes you take a br
 - A report shows each week and each year, in videos and in minutes.
 - Everything stays on your phone. No account, no ads, no tracking. The app does not even ask for internet access.
 
-**This is a test version.** It was tested in an Android emulator, with the real YouTube app and a pretend Instagram. The real Instagram app has not been tried yet. If something doesn't count, [write it here](https://github.com/SyedMsidsm/cuedot/issues) and say which phone and which Android version you have.
+**Cuedot is new.** It counts on a Samsung phone with Android 17 and the real Instagram app. YouTube Shorts were tested in an Android emulator, with the real YouTube app. Other phones have not been tried yet. If something doesn't count, [write it here](https://github.com/SyedMsidsm/cuedot/issues) and say which phone and which Android version you have.
 
 An iPhone version is planned.
 
