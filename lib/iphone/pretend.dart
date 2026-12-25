@@ -14,13 +14,15 @@ const pretendReels = '''
   p, a { position: absolute; left: 24px; margin: 0; color: #fff; }
   p { bottom: 140px; }
   a { bottom: 64px; padding: 12px 0; font-size: 17px; }
+  a + a { left: 200px; }
 </style>
 <main></main>
 <script>
   const main = document.querySelector('main');
   for (let n = 1; n <= 40; n++) {
     main.insertAdjacentHTML('beforeend', `<section style="--n: \${n}"><video playsinline muted loop></video>
-      <p>Pretend Reel \${n}</p><a href="instagram://reels">Open the app</a></section>`);
+      <p>Pretend Reel \${n}</p><a href="instagram://reels">Open the app</a>
+      <a href="https://m.youtube.com/">Another site</a></section>`);
   }
   const follow = () => {
     const path = '/reels/Pretend' + (Math.round(main.scrollTop / innerHeight) + 1) + '/';

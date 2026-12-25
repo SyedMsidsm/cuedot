@@ -46,6 +46,11 @@ jobs:
     name: Try it on a simulated iPhone
     runs-on: macos-26
     timeout-minutes: 40
+    # Every test gets its own Mac, so the results are there sooner.
+    strategy:
+      fail-fast: false
+      matrix:
+        test: [testPretendReels, testAnotherSite, testYouTube, testInstagram]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Get Flutter
@@ -76,7 +81,7 @@ jobs:
           set +e
           xcodebuild test-without-building -workspace ios/Runner.xcworkspace -scheme Runner \
             -destination "id=$PHONE" -derivedDataPath build/try -resultBundlePath build/try.xcresult \
-            -parallel-testing-enabled NO > out/test.log 2>&1
+            -parallel-testing-enabled NO -only-testing:"RunnerTests/RunnerTests/${{ matrix.test }}" > out/test.log 2>&1
           result=$?
           kill -INT $video && wait $video
           xcrun xcresulttool export attachments --path build/try.xcresult --output-path out/pictures
@@ -85,5 +90,5 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: try
+          name: ${{ matrix.test }}
           path: out

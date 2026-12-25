@@ -20,6 +20,17 @@ String browserName(String name) {
   return '${name.replaceFirst('Mobile/', '${version}Mobile/')} Safari/604.1';
 }
 
+/// When a tap leads to another site, iOS first asks the apps on the phone. These sites belong to apps, so the last step
+/// of a login would end in the real YouTube app. iOS does not ask when Cuedot opens the page itself.
+bool belongsToApp(String? from, String to) {
+  const sites = {
+    'instagram.com', 'www.instagram.com', 'youtube.com', 'www.youtube.com', 'm.youtube.com', 'youtu.be', //
+    'facebook.com', 'www.facebook.com', 'm.facebook.com',
+  };
+  final host = Uri.tryParse(to)?.host;
+  return from != null && sites.contains(host) && Uri.tryParse(from)?.host != host;
+}
+
 /// Instagram or YouTube inside Cuedot, with the counter above the page.
 class PageScreen extends StatefulWidget {
   const PageScreen(this.title, this.address, this.trial, {super.key, this.html});
@@ -74,11 +85,18 @@ class _PageScreenState extends State<PageScreen> {
   }
 
   /// Pages try to jump into the real app, and there nothing would count.
-  NavigationDecision _mayOpen(NavigationRequest request) {
-    final kind = Uri.tryParse(request.url)?.scheme ?? '';
-    if (const {'https', 'http', 'about', 'blob', 'data'}.contains(kind)) return NavigationDecision.navigate;
-    widget.trial.notes.add('stopped a jump to $kind');
-    return NavigationDecision.prevent;
+  Future<NavigationDecision> _mayOpen(NavigationRequest request) async {
+    final to = Uri.tryParse(request.url);
+    if (!const {'https', 'http', 'about', 'blob', 'data'}.contains(to?.scheme)) {
+      widget.trial.notes.add('stopped a jump to ${to?.scheme}');
+      return NavigationDecision.prevent;
+    }
+    if (request.isMainFrame && belongsToApp(await _web.currentUrl(), request.url)) {
+      widget.trial.notes.add('kept ${Notes.site(to!.host)} in Cuedot');
+      Timer.run(() => _web.loadRequest(LoadRequestParams(uri: to)));
+      return NavigationDecision.prevent;
+    }
+    return NavigationDecision.navigate;
   }
 
   void _error(WebResourceError error) {

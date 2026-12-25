@@ -49,3 +49,6 @@ app.*.map.json
 
 # Only for the PC it was made on
 /.claude/
+
+# The iPhone file, ready to install
+*.ipa

@@ -134,6 +134,15 @@ void main() {
     ]);
   });
 
+  test('the way back from a login stays in Cuedot', () {
+    const youTube = 'https://m.youtube.com/signin?next=%2F', instagram = 'https://www.instagram.com/accounts/onetap/';
+    expect(belongsToApp('https://accounts.google.com/v3/signin/challenge/pwd', youTube), isTrue);
+    expect(belongsToApp('https://m.facebook.com/dialog/oauth', instagram), isTrue);
+    expect(belongsToApp('https://m.youtube.com/', youTube), isFalse, reason: 'the same site never asks an app');
+    expect(belongsToApp('https://m.youtube.com/', 'https://accounts.google.com/ServiceLogin'), isFalse);
+    expect(belongsToApp(null, 'https://www.instagram.com/'), isFalse, reason: 'Cuedot opened the first page itself');
+  });
+
   test('the browser name gets the words that Safari has', () {
     const app = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148';
     expect(browserName(app), endsWith('(KHTML, like Gecko) Version/18.7 Mobile/15E148 Safari/604.1'));

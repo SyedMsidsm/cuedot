@@ -34,13 +34,22 @@ final class RunnerTests: XCTestCase {
     return one.waitForExistence(timeout: 5) ? Int(one.label.prefix { $0.isNumber }) : nil
   }
 
+  /// Taps on something in the page, if it is there.
+  func tapInPage(_ label: String) {
+    let one = app.webViews.firstMatch.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label)).firstMatch
+    if one.waitForExistence(timeout: 10) { one.tap() }
+  }
+
   /// Goes back to the start and keeps what is in the notes.
-  func notes(_ name: String) {
+  @discardableResult
+  func notes(_ name: String) -> String {
     app.buttons["Back to Cuedot"].tap()
     app.buttons["What Cuedot saw"].tap()
     sleep(1)
-    keep(name, app.staticTexts.allElementsBoundByIndex.map(\.label).joined(separator: "\n"))
+    let words = app.staticTexts.allElementsBoundByIndex.map(\.label).joined(separator: "\n")
+    keep(name, words)
     picture(name)
+    return words
   }
 
   /// A page that works like Instagram's Reels. The real ones need a login.
@@ -84,13 +93,29 @@ final class RunnerTests: XCTestCase {
     notes("pretend 4 notes")
   }
 
+  /// A tap that leads to another site, like the last step of a login. Cuedot has to open that page itself.
+  func testAnotherSite() {
+    app.buttons["Open pretend Reels"].tap()
+    app.webViews.firstMatch.links["Another site"].firstMatch.tap()
+    sleep(10)
+    picture("another site 0")
+    // Google's login page only has to open. Nothing is typed into it.
+    tapInPage("You")
+    sleep(4)
+    tapInPage("Sign in")
+    sleep(8)
+    picture("another site 1 login")
+    let words = notes("another site 2 notes")
+    XCTAssertEqual(words.components(separatedBy: "kept youtube.com in Cuedot").count, 2, "exactly once, not in a circle")
+    XCTAssertTrue(words.contains("youtube.com /,"), "and the page is there")
+  }
+
   /// The real page. It needs the internet and can change, so this only looks and keeps pictures.
   func testYouTube() {
     app.buttons["Open YouTube"].tap()
     sleep(12)
     picture("youtube 0 start")
-    let shorts = app.webViews.firstMatch.descendants(matching: .any).matching(NSPredicate(format: "label == 'Shorts'")).firstMatch
-    if shorts.waitForExistence(timeout: 10) { shorts.tap() }
+    tapInPage("Shorts")
     sleep(8)
     picture("youtube 1 Shorts")
     keep("youtube 1 count", "\(count("Shorts") ?? -1)")
