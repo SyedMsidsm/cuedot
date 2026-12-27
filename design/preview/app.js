@@ -726,9 +726,9 @@ const SCREENS = {
     return `${goBack(s.setup ? 'breaklen' : 'settings')}
     <div class="page setup has-back">${p.android ? `
       <h1>Turn on counting</h1>
-      <p>${name} needs one Android permission. It is called Accessibility.</p>
-      <ol class="steps"><li>Tap Open settings</li><li>Choose ${name} in the list</li><li>Turn on the switch</li></ol>
-      <p class="plain">Android will warn you that this can read your screen. ${name} only uses it inside Instagram and YouTube, to spot Reels and Shorts. Nothing leaves your phone.</p>` : `
+      <p>${name} needs two Android permissions. Turn on both.</p>
+      <ol class="steps"><li>Display over other apps</li><li>Usage access</li></ol>
+      <p class="plain">${name} does not read your screen or use the microphone. It notices when a new video starts playing and that you touched the screen, not where. Nothing leaves your phone.</p>` : `
       <h1>Send the real apps here</h1>
       <p>On iPhone, Reels and Shorts play inside ${name}. A shortcut brings you here when you tap Instagram or YouTube.</p>
       <ol class="steps"><li>Open Shortcuts, then Automation</li><li>Add one for App, and choose Instagram</li><li>Pick Is Opened and Run Immediately</li><li>Add the action from ${name}</li><li>Do the same for YouTube</li></ol>`}

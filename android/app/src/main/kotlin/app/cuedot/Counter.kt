@@ -1,6 +1,5 @@
 package app.cuedot
 
-import android.accessibilityservice.AccessibilityService
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.content.Context
@@ -22,15 +21,15 @@ import kotlin.math.min
 import kotlin.math.sqrt
 
 /** Keeps the counter on top of Instagram and YouTube. It can be dragged and sticks to the nearer side. */
-class Counter(service: AccessibilityService, private val store: Store) {
-    private val manager = service.getSystemService(WindowManager::class.java)
-    private val density = service.resources.displayMetrics.density
-    private val view = CounterView(service)
+class Counter(context: Context, private val store: Store) {
+    private val manager = context.getSystemService(WindowManager::class.java)
+    private val density = context.resources.displayMetrics.density
+    private val view = CounterView(context)
     private val size = (CounterView.WINDOW * density).toInt()
-    private val slop = ViewConfiguration.get(service).scaledTouchSlop
+    private val slop = ViewConfiguration.get(context).scaledTouchSlop
     private var docking: ValueAnimator? = null
     private val place = LayoutParams(
-        size, size, LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+        size, size, LayoutParams.TYPE_APPLICATION_OVERLAY,
         LayoutParams.FLAG_NOT_FOCUSABLE or LayoutParams.FLAG_LAYOUT_IN_SCREEN or LayoutParams.FLAG_LAYOUT_NO_LIMITS,
         PixelFormat.TRANSLUCENT,
     ).apply {

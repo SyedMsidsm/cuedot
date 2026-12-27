@@ -1,7 +1,7 @@
 name: cuedot
 description: "Counts the Reels and Shorts you watch and makes you take a break."
 publish_to: 'none'
-version: 0.9.0+1
+version: 0.10.0+3
 
 environment:
   sdk: ^3.14.0

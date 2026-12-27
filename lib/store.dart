@@ -10,7 +10,8 @@ class Snapshot {
   const Snapshot({
     required this.settings,
     this.days = const [],
-    this.on = false,
+    this.overlay = false,
+    this.usage = false,
     this.ready = false,
     this.warnings = 0,
     this.breakLeft = Duration.zero,
@@ -24,8 +25,11 @@ class Snapshot {
   /// Oldest first. Days on which nothing was watched are not in it.
   final List<Day> days;
 
-  /// Whether Cuedot is counting, so whether it has the permission.
-  final bool on;
+  /// Whether Cuedot may draw on top of other apps, and whether it may ask which app is in front.
+  final bool overlay, usage;
+
+  /// Whether Cuedot is counting. It needs both.
+  bool get on => overlay && usage;
 
   /// Whether the setup is done.
   final bool ready;
@@ -35,16 +39,17 @@ class Snapshot {
   /// The counts the Today screen showed last.
   final Map<Feed, int> shown;
 
-  /// Samsung phones have one more step in their settings.
+  /// Samsung phones call the two permissions something else.
   final bool samsung;
 
-  /// Whether Cuedot was installed from a file. Then Android wants one more tap before it gives the permission.
+  /// Whether Cuedot was installed from a file. Then Android wants one more tap before it gives the permissions.
   final bool fromFile;
 
   Snapshot withSettings(Settings settings) => Snapshot(
     settings: settings,
     days: days,
-    on: on,
+    overlay: overlay,
+    usage: usage,
     ready: ready,
     warnings: warnings,
     breakLeft: breakLeft,
@@ -66,7 +71,8 @@ abstract interface class Store {
 
   /// Tells that the Today screen has shown the counts of now.
   Future<void> shown();
-  Future<void> openAccessibility();
+  Future<void> openOverlay();
+  Future<void> openUsage();
   Future<void> openAppInfo();
 
   /// Calls [then] whenever the counting is switched on or off.
@@ -88,7 +94,8 @@ class AndroidStore implements Store {
         for (final [String date, int reels, int shorts, int reelsMs, int shortsMs, int breaks] in map['days']! as List)
           Day(DateTime.parse('${date}T00:00Z'), reels: reels, shorts: shorts, reelsMs: reelsMs, shortsMs: shortsMs, breaks: breaks),
       ],
-      on: map['on']! as bool,
+      overlay: map['overlay']! as bool,
+      usage: map['usage']! as bool,
       ready: map['ready']! as bool,
       warnings: map['warnings']! as int,
       breakLeft: Duration(milliseconds: map['breakLeft']! as int),
@@ -105,7 +112,9 @@ class AndroidStore implements Store {
   @override
   Future<void> shown() => _phone.invokeMethod('shown');
   @override
-  Future<void> openAccessibility() => _phone.invokeMethod('openAccessibility');
+  Future<void> openOverlay() => _phone.invokeMethod('openOverlay');
+  @override
+  Future<void> openUsage() => _phone.invokeMethod('openUsage');
   @override
   Future<void> openAppInfo() => _phone.invokeMethod('openAppInfo');
   @override

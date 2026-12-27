@@ -91,7 +91,7 @@ class SettingsScreen extends StatelessWidget {
         group('Counting'),
         step(Setting.seconds, 'Counts after', '${settings[Setting.seconds]} sec', first: true),
         step(Setting.gap, 'Warnings every', some(settings[Setting.gap], 'video')),
-        Line('Android permission', value: cuedot.now.on ? 'On' : 'Off', onTap: () => open(context, const PermissionScreen())),
+        Line('Permissions', value: cuedot.now.on ? 'On' : 'Off', onTap: () => open(context, const PermissionScreen())),
         group('About'),
         const Line('Your data', value: 'Stays on this phone', first: true),
         Line('Open source', value: 'MIT licence', onTap: () => open(context, const LicencesScreen())),

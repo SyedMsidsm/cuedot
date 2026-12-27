@@ -1,207 +1,332 @@
 package app.cuedot
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TrackerTest {
     private val tracker = Tracker()
-    private var now = 10_000L
+    private var now = 100_000L
     private var count = 0
     private var watched = 0L
+    private var front: Feed? = Feed.SHORTS
+    private var playing = emptySet<Int>()
 
-    /** Looks every 200 ms for [ms], the way the service does, and counts what was on for 3 seconds. */
-    private fun see(page: Any?, ms: Long, above: Any? = null, below: Any? = null, player: Any = "player", place: Int = 0) {
-        repeat((ms / 200).toInt()) {
-            now += 200
-            watched += tracker.look(page?.let { Seen(Feed.REELS, player, it, above, below, place) }, now)
-            val since = tracker.watchingSince
-            if (since != null && now - since >= 3000) {
-                tracker.counted()
-                count++
-            }
+    private fun look() {
+        watched += tracker.look(front, playing, now)
+        val since = tracker.watchingSince
+        if (since != null && now - since >= 3000) {
+            tracker.counted()
+            count++
         }
     }
 
-    @Test fun `a video counts after 3 seconds, and only once`() {
-        see("a", 3000)
+    /** Lets time go by, with a look every 200 ms, the way the service does. */
+    private fun pass(ms: Long) {
+        repeat((ms / 200).toInt()) {
+            now += 200
+            look()
+        }
+    }
+
+    private fun sound(vararg ids: Int) {
+        playing = ids.toSet()
+        look()
+    }
+
+    private fun touch() = tracker.touch(now)
+
+    private fun open(app: Feed?) {
+        front = app
+        look()
+    }
+
+    /** YouTube stops the old player first and starts the new one a moment later. */
+    private fun swipe(to: Int, stay: Long = 4000, silence: Long = 150) {
+        touch()
+        pass(400)
+        sound()
+        now += silence
+        sound(to)
+        pass(stay)
+    }
+
+    /** YouTube starts a Short again with a new player, after half a second of silence. */
+    private fun loop(to: Int, stay: Long) {
+        sound()
+        now += 500
+        sound(to)
+        pass(stay)
+    }
+
+    /** Instagram starts the new player while the old one still plays. */
+    private fun swipeReel(from: Int, to: Int, stay: Long = 4000) {
+        touch()
+        pass(400)
+        sound(from, to)
+        pass(200)
+        sound(to)
+        pass(stay)
+    }
+
+    private fun tapFirst(id: Int, stay: Long = 4000) {
+        look()
+        touch()
+        pass(400)
+        sound(id)
+        pass(stay)
+    }
+
+    @Test fun `a video counts after 3 seconds of playing, and only once`() {
+        tapFirst(1, stay = 2800)
         assertEquals(0, count)
-        see("a", 400)
+        pass(400)
         assertEquals(1, count)
-        see("a", 60_000)
+        pass(60_000)
         assertEquals(1, count)
+    }
+
+    @Test fun `every swipe to a new short counts`() {
+        tapFirst(1)
+        for (id in 2..6) swipe(id)
+        assertEquals(6, count)
+    }
+
+    @Test fun `every swipe to a new reel counts`() {
+        front = Feed.REELS
+        tapFirst(1)
+        for (id in 2..6) swipeReel(id - 1, id)
+        assertEquals(6, count)
     }
 
     @Test fun `quick skips do not count`() {
-        for (page in listOf("a", "b", "c", "a", "b")) see(page, 2000)
+        tapFirst(1, stay = 1000)
+        for (id in 2..6) swipe(id, stay = 1000)
         assertEquals(0, count)
     }
 
-    @Test fun `every new video counts, also when the app uses its views again`() {
-        for (page in listOf("a", "b", "c", "a", "b", "c", "a", "b")) see(page, 4000)
-        assertEquals(8, count)
-    }
-
-    @Test fun `two views that take turns still count every video`() {
-        see("a", 4000)
-        see("b", 4000)
-        see("a", 4000)
-        assertEquals(3, count)
-    }
-
-    @Test fun `peeking at the next video and going back does not count twice`() {
-        see("a", 4000)
-        see("b", 600)
-        see("a", 200, below = "b")
-        see("a", 8000)
+    @Test fun `a short that starts again from the beginning is the same one`() {
+        tapFirst(1)
+        for (id in 2..10) loop(id, stay = 15_000)
         assertEquals(1, count)
     }
 
-    /** Swipes to [page]. For a moment the video before it, [from], is still partly there. */
-    private fun forward(page: Any, from: Any) { see(page, 200, above = from); see(page, 4000) }
-    private fun back(page: Any, from: Any) { see(page, 200, below = from); see(page, 4000) }
-
-    @Test fun `swiping back and forward again does not count twice`() {
-        see("a", 4000)
-        forward("b", from = "a")
-        back("a", from = "b")
-        forward("b", from = "a")
-        assertEquals(2, count)
-        forward("c", from = "b")
-        assertEquals(3, count)
-    }
-
-    @Test fun `going back a few videos does not count them again`() {
-        see("a", 4000)
-        see("b", 4000)
-        forward("c", from = "b")
-        back("b", from = "c")
-        back("a", from = "b")
-        forward("b", from = "a")
-        forward("c", from = "b")
-        assertEquals(3, count)
-        forward("a", from = "c")
-        assertEquals(4, count)
-    }
-
-    @Test fun `videos before the first one count, once`() {
-        see("b", 4000)
-        back("a", from = "b")
-        assertEquals(2, count)
-        forward("b", from = "a")
-        assertEquals(2, count)
-    }
-
-    @Test fun `after going back, a quick swipe to an unknown video counts`() {
-        see("a", 4000)
-        forward("b", from = "a")
-        back("a", from = "b")
-        see("c", 4000)
-        assertEquals(3, count)
-    }
-
-    @Test fun `going back to a skipped video gives it a fresh start`() {
-        see("a", 1000)
-        see("b", 600)
-        see("a", 200, below = "b")
-        see("a", 2600)
-        assertEquals(0, count)
-        see("a", 600)
-        assertEquals(1, count)
-    }
-
-    @Test fun `leaving starts the seconds again, a blink does not`() {
-        see("a", 2000)
-        see(null, 400)
-        see("a", 1400)
-        assertEquals(1, count)
-
-        see("b", 2000)
-        see(null, 2000)
-        see("b", 2000)
-        assertEquals(1, count)
-        see("b", 1400)
-        assertEquals(2, count)
-    }
-
-    @Test fun `coming back to a counted video does not count it again`() {
-        see("a", 4000)
-        see(null, 20_000)
-        see("a", 10_000)
-        assertEquals(1, count)
-    }
-
-    @Test fun `a moment with nothing in the middle is not a new video`() {
-        see("a", 4000)
-        now += 200
-        tracker.look(Seen(Feed.REELS, "player", null), now)
-        see("a", 8000)
-        assertEquals(1, count)
-    }
-
-    @Test fun `a player that is still empty has nothing to count`() {
-        repeat(40) { now += 200; tracker.look(Seen(Feed.REELS, "player", null), now) }
-        assertNull(tracker.watchingSince)
-        see("a", 4000)
-        assertEquals(1, count)
-    }
-
-    @Test fun `a video in another player is a new one`() {
-        see("a", 4000)
-        see("a", 4000, player = "other")
-        assertEquals(2, count)
-    }
-
-    @Test fun `coming back to a new player at the same place is not a new video`() {
-        see("a", 4000, place = 6)
-        see("b", 4000, place = 7)
-        see(null, 5000)
-        tracker.look(Seen(Feed.REELS, "new", null), now)
-        see("c", 8000, player = "new", place = 7)
-        assertEquals(2, count)
-        see("d", 4000, player = "new", place = 8)
-        assertEquals(3, count)
-    }
-
-    @Test fun `after coming back, the 3 seconds start again`() {
-        see("a", 2000, place = 7)
-        see(null, 5000)
-        see("b", 2600, player = "new", place = 7)
-        assertEquals(0, count)
-        see("b", 800, player = "new", place = 7)
-        assertEquals(1, count)
-    }
-
-    @Test fun `videos opened one by one from a creator's page all count`() {
-        for (player in listOf("first", "second", "third")) {
-            see("a", 4000, player = player)
-            see(null, 2000)
+    @Test fun `scrolling in the comments does not count the loops, once one was seen`() {
+        tapFirst(1, stay = 15_000)
+        loop(2, stay = 6000)
+        for (id in 3..8) {
+            repeat(8) {
+                touch()
+                pass(1000)
+            }
+            touch()
+            pass(600)
+            touch()
+            pass(400)
+            loop(id, stay = 6000)
         }
-        assertEquals(3, count)
+        assertEquals(1, count)
     }
 
-    @Test fun `the same place in the other app is another video`() {
-        see("a", 4000, place = 7)
-        repeat(20) { now += 200; tracker.look(Seen(Feed.SHORTS, "shorts", "b", place = 7), now) }
-        assertEquals(now - 19 * 200, tracker.watchingSince)
+    @Test fun `comments opened before the first loop add one count at most`() {
+        tapFirst(1, stay = 6000)
+        for (id in 2..8) {
+            repeat(8) {
+                touch()
+                pass(1000)
+            }
+            touch()
+            pass(600)
+            loop(id, stay = 6000)
+        }
+        assertEquals(2, count)
     }
 
-    @Test fun `only time on the screen is watched time`() {
-        see("a", 2200)
-        see(null, 30_000)
-        see("a", 1200)
-        assertEquals(3000, watched)
-
-        now += 60_000
-        watched = tracker.look(Seen(Feed.REELS, "player", "a"), now)
-        assertEquals(1000, watched)
+    @Test fun `shorts watched for exactly as long each still count`() {
+        tapFirst(1)
+        for (id in 2..6) swipe(id)
+        for (id in 7..9) swipe(id, silence = 1800)
+        assertEquals(9, count)
     }
 
-    @Test fun `nothing on the screen means nothing to count`() {
-        assertNull(tracker.watchingSince)
-        see("a", 1000)
-        see(null, 200)
-        assertNull(tracker.watchingSince)
-        assertNull(tracker.feed)
+    @Test fun `a very short video that loops counts once, after 3 seconds in all`() {
+        tapFirst(1, stay = 1000)
+        for (id in 2..6) {
+            sound(id)
+            pass(1000)
+        }
+        assertEquals(1, count)
+    }
+
+    @Test fun `pause and play is the same video`() {
+        tapFirst(1)
+        repeat(3) {
+            touch()
+            pass(200)
+            sound()
+            pass(5000)
+            touch()
+            pass(200)
+            sound(1)
+            pass(5000)
+        }
+        assertEquals(1, count)
+    }
+
+    @Test fun `a loop right after pause and play is not a new video`() {
+        tapFirst(1)
+        touch()
+        sound()
+        pass(5000)
+        touch()
+        sound(1)
+        pass(400)
+        sound(2)
+        pass(4000)
+        assertEquals(1, count)
+    }
+
+    @Test fun `time in pause is not watching`() {
+        tapFirst(1, stay = 1000)
+        sound()
+        pass(60_000)
+        assertEquals(0, count)
+        sound(1)
+        pass(2000)
+        assertEquals(1, count)
+        assertTrue(watched in 3000..3400)
+    }
+
+    @Test fun `a new video that loads slowly after a swipe still counts`() {
+        tapFirst(1)
+        touch()
+        pass(200)
+        sound()
+        pass(5000)
+        sound(2)
+        pass(4000)
+        assertEquals(2, count)
+    }
+
+    @Test fun `a touch long before a loop changes nothing`() {
+        tapFirst(1)
+        touch()
+        pass(2000)
+        sound(2)
+        pass(4000)
+        assertEquals(1, count)
+    }
+
+    @Test fun `going back to a player that is still there does not count again`() {
+        front = Feed.REELS
+        tapFirst(1)
+        swipeReel(1, 2)
+        swipeReel(2, 1)
+        swipeReel(1, 2)
+        assertEquals(2, count)
+    }
+
+    @Test fun `two sounds that start together are one video`() {
+        tapFirst(1)
+        touch()
+        pass(400)
+        sound(2)
+        sound(2, 3)
+        pass(4000)
+        assertEquals(2, count)
+    }
+
+    @Test fun `coming back to the app without a touch is the same video`() {
+        tapFirst(1)
+        open(null)
+        sound()
+        pass(60_000)
+        open(Feed.SHORTS)
+        sound(2)
+        pass(4000)
+        assertEquals(1, count)
+    }
+
+    @Test fun `going home with a swipe and coming back is the same video`() {
+        tapFirst(1)
+        touch()
+        open(null)
+        sound()
+        pass(2000)
+        open(Feed.SHORTS)
+        sound(2)
+        pass(4000)
+        assertEquals(1, count)
+    }
+
+    @Test fun `each app keeps its own video`() {
+        tapFirst(1)
+        open(null)
+        sound()
+        open(Feed.REELS)
+        tapFirst(2)
+        open(null)
+        sound()
+        open(Feed.SHORTS)
+        sound(3)
+        pass(4000)
+        assertEquals(2, count)
+    }
+
+    @Test fun `music that plays outside of the two apps never counts`() {
+        front = null
+        sound(9)
+        pass(10_000)
+        open(Feed.REELS)
+        touch()
+        pass(5000)
+        assertEquals(0, count)
+        assertEquals(0L, watched)
+        assertFalse(tracker.watching)
+    }
+
+    @Test fun `nothing counts while the app is not in front`() {
+        tapFirst(1, stay = 1000)
+        open(null)
+        pass(10_000)
+        assertEquals(0, count)
+    }
+
+    @Test fun `minutes stop after 3 minutes in one player`() {
+        tapFirst(1, stay = 600_000)
+        assertEquals(180_000L, watched)
+    }
+
+    @Test fun `loops with new players keep adding minutes`() {
+        tapFirst(1, stay = 100_000)
+        sound(2)
+        pass(100_000)
+        sound(3)
+        pass(100_000)
+        assertEquals(300_000L, watched)
+    }
+
+    @Test fun `time the phone was asleep is not watched`() {
+        tapFirst(1, stay = 1000)
+        now += 3_600_000
+        look()
+        assertTrue(watched <= 2000)
+    }
+
+    @Test fun `the counter is wanted while a video plays and a little longer`() {
+        look()
+        assertFalse(tracker.watching)
+        tapFirst(1)
+        assertTrue(tracker.watching)
+        sound()
+        pass(8000)
+        assertTrue(tracker.watching)
+        pass(4000)
+        assertFalse(tracker.watching)
+        sound(1)
+        assertTrue(tracker.watching)
+        open(null)
+        assertFalse(tracker.watching)
     }
 }

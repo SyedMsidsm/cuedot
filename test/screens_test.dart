@@ -12,7 +12,7 @@ Finder says(String words) => find.textContaining(words, findRichText: true);
 void main() {
   setUpAll(loadLetters);
 
-  testWidgets('the setup ends on Today once the permission is there', (tester) async {
+  testWidgets('the setup ends on Today once both permissions are there', (tester) async {
     final store = await start(tester, snapshot(ready: false, on: false));
     await tester.pump(const Duration(seconds: 3));
     await tester.tap(find.text('Set my limits'));
@@ -34,7 +34,15 @@ void main() {
     await tester.pumpAndSettle();
     expect(store.calls.last, 'ready');
     await tester.tap(find.text('Open settings'));
-    expect(store.calls.last, 'openAccessibility');
+    expect(store.calls.last, 'openOverlay');
+
+    // One is not enough. The button goes to the other one now.
+    store.state = snapshot(overlay: true, usage: false);
+    store.switched();
+    await tester.pumpAndSettle();
+    expect(find.byType(PermissionScreen), findsOneWidget);
+    await tester.tap(find.text('Open settings'));
+    expect(store.calls.last, 'openUsage');
 
     store.state = snapshot();
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
@@ -72,18 +80,28 @@ void main() {
     expect(find.text('16 left'), findsOneWidget);
   });
 
-  testWidgets('without the permission, Today has a way to it', (tester) async {
-    final store = await start(tester, snapshot(on: false));
+  testWidgets('without a permission, Today has a way to it', (tester) async {
+    final store = await start(tester, snapshot(overlay: true, usage: false));
     await tester.tap(find.text('Turn on'));
     await tester.pumpAndSettle();
     expect(find.text('Turn on counting'), findsOneWidget);
     expect(find.text('Open app info'), findsNothing);
+    await tester.tap(find.text('Usage access'));
+    expect(store.calls.last, 'openUsage');
 
     store.state = snapshot();
     store.switched();
     await tester.pumpAndSettle();
     expect(find.text('Turn on counting'), findsNothing);
     expect(find.text('Turn on'), findsNothing);
+  });
+
+  testWidgets('Samsung phones get their own names for the two', (tester) async {
+    await start(tester, snapshot(on: false, samsung: true));
+    await tester.tap(find.text('Turn on'));
+    await tester.pumpAndSettle();
+    expect(find.text('Appear on top'), findsOneWidget);
+    expect(find.text('Usage data access'), findsOneWidget);
   });
 
   testWidgets('a break locks the settings', (tester) async {
@@ -162,8 +180,13 @@ void main() {
           warnings: 2,
           on: false,
           fromFile: true,
+          samsung: true,
         );
-        for (final state in [big, snapshot(days: someDays(reels: 66), breakLeft: const Duration(hours: 23))]) {
+        for (final state in [
+          big,
+          snapshot(settings: defaults.change(Setting.seconds, 10)),
+          snapshot(days: someDays(reels: 66), breakLeft: const Duration(hours: 23)),
+        ]) {
           await tester.pumpWidget(const SizedBox());
           await start(tester, state, size: size);
           for (final tab in ['Today', 'Report', 'Settings']) {

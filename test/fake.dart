@@ -20,13 +20,16 @@ class FakeStore implements Store {
   @override
   Future<void> ready() async {
     calls.add('ready');
-    state = snapshot(ready: true, on: state.on);
+    state = snapshot(ready: true, overlay: state.overlay, usage: state.usage);
   }
 
   @override
   Future<void> shown() async => calls.add('shown');
   @override
-  Future<void> openAccessibility() async => calls.add('openAccessibility');
+  Future<void> openOverlay() async => calls.add('openOverlay');
+  @override
+  Future<void> openUsage() async => calls.add('openUsage');
+
   @override
   Future<void> openAppInfo() async => calls.add('openAppInfo');
   @override
@@ -45,20 +48,25 @@ Snapshot snapshot({
   Settings settings = defaults,
   List<Day> days = const [],
   bool on = true,
+  bool? overlay,
+  bool? usage,
   bool ready = true,
   int warnings = 0,
   Duration breakLeft = Duration.zero,
   Map<Feed, int> shown = const {Feed.reels: 0, Feed.shorts: 0},
   bool fromFile = false,
+  bool samsung = false,
 }) => Snapshot(
   settings: settings,
   days: days,
-  on: on,
+  overlay: overlay ?? on,
+  usage: usage ?? on,
   ready: ready,
   warnings: warnings,
   breakLeft: breakLeft,
   shown: shown,
   fromFile: fromFile,
+  samsung: samsung,
 );
 
 /// Sixty days of made up numbers, today included.

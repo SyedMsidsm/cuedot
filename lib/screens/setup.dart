@@ -255,7 +255,7 @@ class BreakLengthScreen extends StatelessWidget {
   }
 }
 
-/// Asks for Android's accessibility permission. It closes by itself when it is given.
+/// Asks for the two Android permissions. It closes by itself when both are given.
 class PermissionScreen extends StatefulWidget {
   const PermissionScreen({super.key, this.setup = false});
   final bool setup;
@@ -273,7 +273,7 @@ class _PermissionScreenState extends State<PermissionScreen> {
     final cuedot = Cuedot.of(context);
     final on = cuedot.now.on;
     if (_wasOn == null && widget.setup) {
-      // From here on, the app opens with Today, which also says when the permission is missing.
+      // From here on, the app opens with Today, which also says when a permission is missing.
       cuedot.store.ready().then((_) => cuedot.load());
     }
     if (_wasOn == false && on) {
@@ -290,9 +290,18 @@ class _PermissionScreenState extends State<PermissionScreen> {
     final cuedot = Cuedot.of(context);
     final now = cuedot.now;
     final steps = [
-      'Tap Open settings',
-      now.samsung ? 'Tap Installed apps, then Cuedot' : 'Choose Cuedot in the list',
-      'Turn on the switch, then tap Allow',
+      (
+        now.samsung ? 'Appear on top' : 'Display over other apps',
+        'For the counter, the warnings and the break.',
+        now.overlay,
+        cuedot.store.openOverlay,
+      ),
+      (
+        now.samsung ? 'Usage data access' : 'Usage access',
+        'To know when Instagram or YouTube is open.',
+        now.usage,
+        cuedot.store.openUsage,
+      ),
     ];
     final plain = type(15, 23, color: look.text2);
     return Frame(
@@ -307,17 +316,20 @@ class _PermissionScreenState extends State<PermissionScreen> {
         const SizedBox(height: 8),
         Balanced(
           now.on
-              ? 'Cuedot has the permission it needs. You can take it away in the same place.'
-              : 'Cuedot needs one Android permission. It is called Accessibility.',
+              ? 'Cuedot has both permissions. You can take them away in the same place.'
+              : 'Cuedot needs two Android permissions. Turn on both.',
           type(16, 24, color: look.text2),
           room.width,
         ),
         const SizedBox(height: 24),
-        if (!now.on)
-          for (final (i, step) in steps.indexed)
-            Container(
+        for (final (i, (name, why, done, openIt)) in steps.indexed)
+          Tap(
+            onTap: openIt,
+            corner: 0,
+            builder: (context, down) => Container(
               padding: const EdgeInsets.symmetric(vertical: 14),
               decoration: BoxDecoration(
+                color: down ? look.raised : null,
                 border: Border(
                   top: i == 0 ? BorderSide(color: look.line) : BorderSide.none,
                   bottom: BorderSide(color: look.line),
@@ -327,20 +339,35 @@ class _PermissionScreenState extends State<PermissionScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   SizedBox(width: 32, child: Text('${i + 1}', style: type(16, 24, weight: medium, color: look.text))),
-                  Expanded(child: Text(step, style: type(16, 24, color: look.text))),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(name, style: type(16, 24, color: look.text)),
+                        Text(why, style: plain),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Text(done ? 'On' : 'Off', style: type(16, 24, weight: medium, color: done ? look.text : look.text2)),
                 ],
               ),
             ),
+          ),
         const SizedBox(height: 20),
+        if (!now.on) ...[
+          Text('Android shows a list. Choose Cuedot and turn the switch on.', style: plain),
+          const SizedBox(height: 12),
+        ],
         Text(
-          'Android will warn you that this can read your screen. Cuedot only uses it inside Instagram and YouTube, '
-          'to spot Reels and Shorts. Nothing leaves your phone.',
+          'Cuedot does not read your screen or use the microphone. It notices when a new video starts playing and '
+          'that you touched the screen, not where. Nothing leaves your phone.',
           style: plain,
         ),
         if (now.fromFile && !now.on) ...[
           const SizedBox(height: 20),
           Text(
-            'Is Cuedot greyed out in the list? Tap it once and close the message. Then open the app info, tap the three '
+            'Is the switch greyed out? Tap it once and close the message. Then open the app info, tap the three '
             'dots at the top and choose Allow restricted settings. After that, try again.',
             style: plain,
           ),
@@ -351,7 +378,8 @@ class _PermissionScreenState extends State<PermissionScreen> {
           ),
         ],
       ],
-      foot: BigButton('Open settings', cuedot.store.openAccessibility),
+      // The first one that is missing.
+      foot: BigButton('Open settings', now.overlay && !now.usage ? cuedot.store.openUsage : cuedot.store.openOverlay),
     );
   }
 }

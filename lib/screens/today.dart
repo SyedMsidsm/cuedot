@@ -29,8 +29,8 @@ class TodayScreen extends StatelessWidget {
         'Counting is off',
         child: BigButton('Turn on', () => open(context, const PermissionScreen()), height: 40),
       );
-    } else if (cuedot.today.reels + cuedot.today.shorts == 0) {
-      last = Line('Counts after ${some(cuedot.settings[Setting.seconds], 'second')}', value: 'Ready');
+    } else if (cuedot.today.reels + cuedot.today.shorts == 0 && ends == null) {
+      last = Line('Counts after ${cuedot.settings[Setting.seconds]} seconds', value: 'Ready');
     } else {
       last = const Line('Counting', value: 'On');
     }

@@ -4,7 +4,7 @@
 
 Counts the Instagram Reels and YouTube Shorts you watch, and makes you take a break when you go over your limit.
 
-**[Download for Android](https://github.com/SyedMsidsm/cuedot/releases/download/v0.9.0/cuedot.apk)** (27 MB, Android 11 and newer), then [install it](#install-it).
+**[Download for Android](https://github.com/SyedMsidsm/cuedot/releases/download/v0.10.0/cuedot.apk)** (27 MB, Android 11 and newer), then [install it](#install-it).
 
 ![Six screens of Cuedot: today's numbers, the small counter on top of a video, the first and the last warning, the break with its clock, and the week report](docs/android-app.png)
 
@@ -14,7 +14,7 @@ Counts the Instagram Reels and YouTube Shorts you watch, and makes you take a br
 - A report shows each week and each year, in videos and in minutes.
 - Everything stays on your phone. No account, no ads, no tracking. The app does not even ask for internet access.
 
-**Cuedot is new.** It counts on a Samsung phone with Android 17 and the real Instagram app. YouTube Shorts were tested in an Android emulator, with the real YouTube app. Other phones have not been tried yet. If something doesn't count, [write it here](https://github.com/SyedMsidsm/cuedot/issues) and say which phone and which Android version you have.
+**Cuedot is new, and 0.10 counts in a new way.** It counts on a Samsung phone with Android 17, with the real Instagram and YouTube apps. Other phones have not been tried yet. It is a counter with [some mistakes](#what-it-gets-wrong). If something doesn't count, [write it here](https://github.com/SyedMsidsm/cuedot/issues) and say which phone and which Android version you have.
 
 An iPhone version is planned.
 
@@ -24,37 +24,51 @@ An iPhone version is planned.
 2. Open the file. The first time, your browser is not allowed to install apps. Tap **Settings**, turn on **Allow from this source**, go back and open the file again.
 3. Tap **Install**. If Google Play Protect wants to check the app, tap **Scan app**, then **Install**.
 4. Open Cuedot and choose your limits.
-5. Turn on counting: tap **Open settings**, choose **Cuedot**, turn on the switch and tap **Allow**. On a Samsung phone, tap **Installed apps** first.
+5. Turn on counting. Cuedot needs two permissions: **Display over other apps** and **Usage access**. Tap **Open settings**, choose **Cuedot** and turn the switch on, once for each. On a Samsung phone they are called **Appear on top** and **Usage data access**.
 
-### Cuedot is greyed out
+### The switch is greyed out
 
-Android 13 and newer lock that switch for apps that don't come from the Play Store. You unlock it once:
+Android locks these two switches for apps that don't come from a store. You unlock them once:
 
-1. Tap the grey **Cuedot** and close the message.
+1. Tap the greyed out switch and close the message.
 2. Go back to Cuedot and tap **Open app info**.
-3. Tap the three dots at the top and choose **Allow restricted settings**. The dots are only there after step 1.
+3. Tap the three dots at the top and choose **Allow restricted settings**.
 4. Go back to Cuedot and tap **Open settings** again.
-
-### Your phone refuses to install it
-
-- In some countries Google Play Protect [blocks every app](https://developers.google.com/android/play-protect/warning-dev-guidance) that uses the accessibility permission and comes from a browser, a chat or a file manager. Installing from a computer with a cable is not on Google's list: `adb install cuedot.apk`.
-- If Advanced Protection is on, Android 17 [does not let apps like this one](https://www.androidauthority.com/android-17-beta-2-advanced-protection-mode-accessibility-apps-3648860) use the accessibility permission. Cuedot can't count then.
 
 ### New versions
 
 Install a new version over the old one, the same way. Your numbers stay.
 
-## Why it needs the accessibility permission
+**Coming from 0.9?** Cuedot no longer uses the accessibility permission. After the update, open Cuedot, tap **Turn on** and allow the two permissions above.
 
-It is the only way on Android to see that a Reel or a Short is on the screen. Cuedot looks at Instagram and YouTube only. It sees which player is open and when the video changes. It does not read any text, it does not save what the video is, and it has no way to send anything.
+## How it counts
 
-Some banking apps don't like it when any accessibility service is on. If yours complains, turn Cuedot off in the accessibility settings while you use it.
+Cuedot does not read your screen. It goes by three things that Android tells it:
+
+- **Which app is in front** (usage access). It only acts for Instagram and YouTube.
+- **When a video's sound starts and stops.** Every new Reel or Short starts a new sound player. Cuedot does not hear the sound itself and does not use the microphone.
+- **That a finger touched the screen**, not where. A new sound after a swipe is a new video. A new sound without one is the same video starting again.
+
+The counter, the warnings and the break are drawn over Instagram and YouTube only. When another app is in front, Cuedot shows nothing on it. This matters for payment apps: [Google Pay](https://support.google.com/pay/india/answer/10728104?hl=en), for example, stops payments while another app is drawn over it.
+
+Cuedot keeps counting in the background and starts again by itself after a restart of the phone. If you force stop it, it stays off until you open it. Some phones put apps to sleep to save battery. If counting stops on a Samsung phone, add Cuedot to **Never sleeping apps** in the battery settings.
+
+## What it gets wrong
+
+- A **normal YouTube video** counts as one Short when you watch it upright. Turned sideways it doesn't.
+- **Swiping back** to a video you have seen counts it again.
+- Other sounds inside the two apps may count, such as **Instagram Stories, videos in the feed and voice messages**.
+- A video **without sound** may not count at all.
+- Reading the comments while a Short plays again and again can add one count.
+- A video that moves on by itself, without your touch, is not counted again.
+- **Music from another app** that changes songs while Instagram or YouTube is open could count.
 
 ## What it can't do
 
-- It finds the players by the names that Instagram and YouTube give them. When one of those apps changes, counting can stop until the names here are updated: [Screen.kt](android/app/src/main/kotlin/app/cuedot/Screen.kt).
+- Videos watched in split screen or in a pop-up window are not counted.
 - It does not see Instagram or YouTube in a browser, and no other apps such as TikTok.
-- It is your own app on your own phone, so you can always switch it off or remove it.
+- It leans on a detail of Android that is not meant for apps, to tell one sound player from the next. A new Android version could break that.
+- It is your own app on your own phone, so you can always stop it, take a permission away or remove it.
 
 ## Build it yourself
 
@@ -68,7 +82,7 @@ Run the tests with `flutter test`, and in the `android` folder with `./gradlew :
 ## How it is built
 
 - `lib/` has the screens you open yourself, in Flutter.
-- `android/app/src/main/kotlin/app/cuedot/` watches, counts, and shows the counter, the warnings and the break, in Kotlin. The rules are in `Rules.kt` and `Tracker.kt` and don't touch Android, so they are easy to test.
+- `android/app/src/main/kotlin/app/cuedot/` counts, and shows the counter, the warnings and the break, in Kotlin. `Watcher.kt` runs in the background. The rules are in `Rules.kt`, `Tracker.kt` and `Front.kt`, which don't touch Android, so they are easy to test.
 - `docs/plan.md` has the rules in words. `design/` has the design, with a version you can click through: open `design/preview/index.html`.
 
 ## Licence
