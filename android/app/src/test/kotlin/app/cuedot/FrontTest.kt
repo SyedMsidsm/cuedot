@@ -12,10 +12,10 @@ class FrontTest {
     @Test fun `the app that came up last is in front`() {
         front.came("launcher", "home")
         assertNull(front.any)
-        front.went("launcher", "home")
+        front.went("launcher", "home", 0)
         front.came(youtube, "main")
         assertEquals(Feed.SHORTS, front.alone)
-        front.went(youtube, "main")
+        front.went(youtube, "main", 0)
         front.came("pay", "main")
         assertNull(front.any)
     }
@@ -23,7 +23,7 @@ class FrontTest {
     @Test fun `going from one screen of the app to the next keeps it in front`() {
         front.came(instagram, "main")
         front.came(instagram, "story")
-        front.went(instagram, "main")
+        front.went(instagram, "main", 0)
         assertEquals(Feed.REELS, front.alone)
     }
 
@@ -32,7 +32,7 @@ class FrontTest {
         front.came("pay", "main")
         assertEquals(Feed.SHORTS, front.any)
         assertNull(front.alone)
-        front.went("pay", "main")
+        front.went("pay", "main", 0)
         assertEquals(Feed.SHORTS, front.alone)
     }
 
@@ -40,8 +40,33 @@ class FrontTest {
         front.came(instagram, "main")
         front.came("app.cuedot", "stop")
         assertEquals(Feed.REELS, front.alone)
-        front.went(instagram, "main")
+        front.went(instagram, "main", 0)
         assertNull(front.any)
+    }
+
+    @Test fun `an app that crashed or was closed by force is gone`() {
+        front.came("other", "main")
+        front.stopped("other", "main", 5_000)
+        front.came(instagram, "main")
+        assertEquals(Feed.REELS, front.alone)
+        front.stopped(instagram, "main", 9_000)
+        assertNull(front.any)
+    }
+
+    @Test fun `also when it was left and opened again a while before`() {
+        front.came(instagram, "main")
+        front.went(instagram, "main", 1_000)
+        front.came(instagram, "main")
+        front.stopped(instagram, "main", 60_000)
+        assertNull(front.any)
+    }
+
+    @Test fun `the older one of two screens of one name can go`() {
+        front.came(instagram, "modal")
+        front.went(instagram, "modal", 1_000)
+        front.came(instagram, "modal")
+        front.stopped(instagram, "modal", 1_800)
+        assertEquals(Feed.REELS, front.alone)
     }
 
     @Test fun `with both apps up, the newest one is meant`() {

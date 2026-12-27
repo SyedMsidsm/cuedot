@@ -99,8 +99,13 @@ class Watcher : Service() {
     override fun onCreate() {
         super.onCreate()
         // Android wants this first, also when there is nothing to do.
-        keepRunning()
-        if (!allowed(this)) {
+        val kept = try {
+            keepRunning()
+            true
+        } catch (_: IllegalStateException) {
+            false
+        }
+        if (!kept || !allowed(this)) {
             stopSelf()
             return
         }
@@ -177,7 +182,8 @@ class Watcher : Service() {
             val app = event.packageName ?: continue
             when (event.eventType) {
                 UsageEvents.Event.ACTIVITY_RESUMED -> front.came(app, event.className.orEmpty())
-                UsageEvents.Event.ACTIVITY_PAUSED -> front.went(app, event.className.orEmpty())
+                UsageEvents.Event.ACTIVITY_PAUSED -> front.went(app, event.className.orEmpty(), event.timeStamp)
+                UsageEvents.Event.ACTIVITY_STOPPED -> front.stopped(app, event.className.orEmpty(), event.timeStamp)
                 UsageEvents.Event.DEVICE_SHUTDOWN, UsageEvents.Event.DEVICE_STARTUP -> front.clear()
             }
         }
@@ -411,7 +417,12 @@ class Watcher : Service() {
 
         /** Starts the counting, when both permissions are there. */
         fun start(context: Context) {
-            if (allowed(context)) context.startForegroundService(Intent(context, Watcher::class.java))
+            if (!allowed(context)) return
+            try {
+                context.startForegroundService(Intent(context, Watcher::class.java))
+            } catch (_: IllegalStateException) {
+                // Android can refuse while Cuedot is in the background. Opening Cuedot tries again.
+            }
         }
     }
 }
